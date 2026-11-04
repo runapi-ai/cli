@@ -57,8 +57,10 @@ github.com/runapi-ai/midjourney-sdk/go v0.5.0 h1:X0VNwlPvUKa3yAGtqHjLsf2esTsRLMW
 github.com/runapi-ai/midjourney-sdk/go v0.5.0/go.mod h1:9idAKIbDmBMndnpympdWo5IgVS0JyDsPFI1JJFZ5bPM=
 github.com/runapi-ai/minimax-h3-sdk/go v0.2.1 h1:giGeHipu3DdfQZ+WP5VFAJ+4UDmNfgHINVuvFZAJ6dE=
 github.com/runapi-ai/minimax-h3-sdk/go v0.2.1/go.mod h1:uMJEOgFpB13zAW0FJPCx/PhoCZZ5s+X1ZQUJtOpP08U=
-github.com/runapi-ai/nano-banana-sdk/go v0.3.0 h1:h5YuUUx0F6zpZbLCyR+vKGFqUayMDBG2gxrPX9abTmM=
-github.com/runapi-ai/nano-banana-sdk/go v0.3.0/go.mod h1:RAB7TxLR4I9E48lowaqrhP9HNpYEb+gKpWIZNa/Xma0=
+github.com/runapi-ai/muse-video-sdk/go v0.2.0 h1:qqPX34DfpewrO6gmPT5i+jEWsCf+5bYL0S14Z+U2PEg=
+github.com/runapi-ai/muse-video-sdk/go v0.2.0/go.mod h1:QBE6tfX+Xw7l2GiV9zb004oHLY2iC0B3e701QB7AqSk=
+github.com/runapi-ai/nano-banana-sdk/go v0.4.0 h1:/A8FbqOG4WIQGkK/gY2a6H/cF67yq27OCsqEcZ2Rkfg=
+github.com/runapi-ai/nano-banana-sdk/go v0.4.0/go.mod h1:/tkinhv2mG16+huB6jolN3Dwd4cqtWQvOLod8eEChKE=
 github.com/runapi-ai/omnihuman-sdk/go v0.3.0 h1:wMcrJkSmXIqN9qIeCemOFg5SKNCW4EzkhNBezqU9hWM=
 github.com/runapi-ai/omnihuman-sdk/go v0.3.0/go.mod h1:575PffxpSSwlhPN998mPiPU3i6gf8U/GaL42l2IkaU4=
 github.com/runapi-ai/openai-transcription-sdk/go v0.3.0 h1:ZdzuyCrcC/rEw7dUKklk5iFgtdeGbSov0wWl4ne2gM4=
@@ -67,8 +69,8 @@ github.com/runapi-ai/openai-tts-sdk/go v0.3.0 h1:tKIzVVXRisgfsJ/uINIlGyT4SINbpyU
 github.com/runapi-ai/openai-tts-sdk/go v0.3.0/go.mod h1:DNTPcaqUo5YtXkNbtTUDNdeTWLp1yRTky7lKrcDavrs=
 github.com/runapi-ai/pixverse-sdk/go v0.2.0 h1:tCXgF3TYypfoQwf8hhLsWIBmLKbibWMTlMixcJwdzv8=
 github.com/runapi-ai/pixverse-sdk/go v0.2.0/go.mod h1:nR6HW9lakNS1OYvVXK75SLOaqk2aV9Aj8w/mMmK7qrc=
-github.com/runapi-ai/producer-sdk/go v0.3.0 h1:06XAeBDQ82ViJ9rZHvc3zvvC+rq3+mC/jDIbaEC4trg=
-github.com/runapi-ai/producer-sdk/go v0.3.0/go.mod h1:A2N7tfckbanyPHDQnQE5YkfBULM+wBKpQVkPu6KQwKw=
+github.com/runapi-ai/producer-sdk/go v0.3.1 h1:CcRrWR5Qsd3WLX9JODhL5nJ0p7R6pm09M+v04LdZOBY=
+github.com/runapi-ai/producer-sdk/go v0.3.1/go.mod h1:ihhvZg7MObG0F1/Y6a/CEr3xVcKjVE6HNE+fFqkh/r8=
 github.com/runapi-ai/qwen-2-sdk/go v0.3.1 h1:IqSmSPKkRm+xLZb7DDzgxfnpYpO5R1IZKcs04R4DNmE=
 github.com/runapi-ai/qwen-2-sdk/go v0.3.1/go.mod h1:CEcJE+LAnyTAda0gEX3TjXmwFPK7PM3/yl+y3ULV6fY=
 github.com/runapi-ai/qwen-2.1-sdk/go v0.1.0 h1:QueUdtTBHyUjDwvw25o8EqVZC8KD2SOytQHLrq5p390=
@@ -83,8 +85,8 @@ github.com/runapi-ai/runway-aleph-sdk/go v0.3.0 h1:e3P7IBe1jp9gRBCkYmjGQuz5eITle
 github.com/runapi-ai/runway-aleph-sdk/go v0.3.0/go.mod h1:MbI44isFLuK9jR7xZciNvuxt/4pqqMILbnuqSC1L12U=
 github.com/runapi-ai/runway-sdk/go v0.3.0 h1:AriSyn3uHyG2cVX2lkGyxdrurXenWVzPzJSATyLfSHU=
 github.com/runapi-ai/runway-sdk/go v0.3.0/go.mod h1:6aPoqM9PTV9YU8/iFpGmro79HKKdjJppZ9XAw9TwjJ0=
-github.com/runapi-ai/seedance-sdk/go v0.4.1 h1:JN5sP0XVWt7asBQLGC3Waj2451byC8n4TzX50nngAGU=
-github.com/runapi-ai/seedance-sdk/go v0.4.1/go.mod h1:eHcL5jxEGpWCHV+Qsa7NGsl6jcGqrD1etk3kOsFBp3M=
+github.com/runapi-ai/seedance-sdk/go v0.4.2 h1:hzgZgKgIpmCSPUY04egNPXXgx1lgHbYy7RXFxR3jvWk=
+github.com/runapi-ai/seedance-sdk/go v0.4.2/go.mod h1:eHcL5jxEGpWCHV+Qsa7NGsl6jcGqrD1etk3kOsFBp3M=
 github.com/runapi-ai/seedream-sdk/go v0.5.0 h1:i5D4dMBof/xPfe26ZDzFUeJOsqFdPaYO6Xlr1dQNkyw=
 github.com/runapi-ai/seedream-sdk/go v0.5.0/go.mod h1:ePwZJrE3xOICbcZ/OUyt+n3dvG6KpnZJ9PUolM9iLMM=
 github.com/runapi-ai/suno-sdk/go v0.6.0 h1:nq1q8YjE3bqg4tvY4Xn49kkkcvwkko8/qK59m2WRxgc=
@@ -95,8 +97,8 @@ github.com/runapi-ai/typesafe-sdk/go v0.3.0 h1:n7migdIkhq4l4M2LzJLlDkc+HtoNix/a6
 github.com/runapi-ai/typesafe-sdk/go v0.3.0/go.mod h1:GcIEkAX7snsWdPKNRgj1xxbKmmPJpKxopyH/iguROm8=
 github.com/runapi-ai/veo-3.1-sdk/go v0.3.0 h1:OBbn6sy4fSL4LG8Ea+sgCQSCw8PpLUi4wt8DmgpN7y0=
 github.com/runapi-ai/veo-3.1-sdk/go v0.3.0/go.mod h1:BPfjL4bhwfyQGWZrki09o5zE5O5jbJ48rMowp/toEiw=
-github.com/runapi-ai/vidu-sdk/go v0.1.0 h1:4bgiHOJ/ruocHw/idTQovQUVwK6OoiyYD4OBU5DJ4So=
-github.com/runapi-ai/vidu-sdk/go v0.1.0/go.mod h1:CQDjNkXnQA23M3qMNIWGpkBDCPzXG1uZ9M4Hx236cBs=
+github.com/runapi-ai/vidu-sdk/go v0.1.1 h1:gPXTV11PXgfUUl4i1i/NXv/pRhy3vCPTKfq0zW4Q8Ok=
+github.com/runapi-ai/vidu-sdk/go v0.1.1/go.mod h1:CQDjNkXnQA23M3qMNIWGpkBDCPzXG1uZ9M4Hx236cBs=
 github.com/runapi-ai/volcengine-lip-sync-sdk/go v0.3.0 h1:Ea93cOmiVXpLF6hoGZRUnFUssDGUupL93R8gU++fmmA=
 github.com/runapi-ai/volcengine-lip-sync-sdk/go v0.3.0/go.mod h1:NDRx1Hkm3gaXvsW41ZOkhIL9XwXJTFQf8WOOOUXIWsE=
 github.com/runapi-ai/wan-sdk/go v0.4.0 h1:iosvtaKkz6D9CjWQsGvWevBEPYQMtJ+IelOe8gx4UK0=

@@ -34,6 +34,7 @@ import (
 	"github.com/runapi-ai/kling-sdk/go/kling"
 	"github.com/runapi-ai/luma-sdk/go/luma"
 	"github.com/runapi-ai/midjourney-sdk/go/midjourney"
+	"github.com/runapi-ai/muse-video-sdk/go/musevideo"
 	"github.com/runapi-ai/minimax-h3-sdk/go/minimaxh3"
 	"github.com/runapi-ai/nano-banana-sdk/go/nanobanana"
 	"github.com/runapi-ai/omnihuman-sdk/go/omnihuman"
@@ -133,6 +134,7 @@ type Client struct {
 	Midjourney *midjourney.Client
 	// Hailuo generates video from text or images with Hailuo models.
 	Hailuo *hailuo.Client
+	MuseVideo *musevideo.Client
 	// MiniMaxH3 generates video from text, reference media, or first and last frames.
 	MiniMaxH3 *minimaxh3.Client
 	// HeyGenVideo generates video from text, reference media, or a first frame.
@@ -217,6 +219,7 @@ func NewClientWithHTTP(httpClient core.HTTPClient) *Client {
 		Luma:                luma.NewClientWithHTTP(httpClient),
 		Midjourney:          midjourney.NewClientWithHTTP(httpClient),
 		Hailuo:              hailuo.NewClientWithHTTP(httpClient),
+		MuseVideo:           musevideo.NewClientWithHTTP(httpClient),
 		MiniMaxH3:           minimaxh3.NewClientWithHTTP(httpClient),
 		HeyGenVideo:         heygenvideo.NewClientWithHTTP(httpClient),
 		VolcengineLipSync:   volcenginelipsync.NewClientWithHTTP(httpClient),

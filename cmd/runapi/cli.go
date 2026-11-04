@@ -42,6 +42,7 @@ import (
 	"github.com/runapi-ai/kling-sdk/go/kling"
 	"github.com/runapi-ai/luma-sdk/go/luma"
 	"github.com/runapi-ai/midjourney-sdk/go/midjourney"
+	"github.com/runapi-ai/muse-video-sdk/go/musevideo"
 	"github.com/runapi-ai/minimax-h3-sdk/go/minimaxh3"
 	"github.com/runapi-ai/nano-banana-sdk/go/nanobanana"
 	"github.com/runapi-ai/omnihuman-sdk/go/omnihuman"
@@ -234,6 +235,7 @@ func (c *cli) command() *cobra.Command {
 	root.AddCommand(c.serviceCommand("luma"))
 	root.AddCommand(c.serviceCommand("midjourney"))
 	root.AddCommand(c.serviceCommand("hailuo"))
+	root.AddCommand(c.serviceCommand("muse-video"))
 	root.AddCommand(c.serviceCommand("minimax-h3"))
 	root.AddCommand(c.serviceCommand("heygen-video"))
 	root.AddCommand(c.serviceCommand("volcengine-lip-sync"))
@@ -1713,6 +1715,7 @@ var allSpecs = []actionSpec{
 	newMidjourneyTextToImageSpec(), newMidjourneyEditImageSpec(), newMidjourneyImageToVideoSpec(), newMidjourneyExtendVideoSpec(),
 	newMidjourneyImageToPromptSpec(), newMidjourneyShortenPromptSpec(), newMidjourneyGetSeedSpec(),
 	newHailuoTextToVideoSpec(), newHailuoImageToVideoSpec(),
+	newMuseVideoTextToVideoSpec(), newMuseVideoImageToVideoSpec(),
 	newMiniMaxH3TextToVideoSpec(), newMiniMaxH3ImageToVideoSpec(),
 	newHeyGenVideoTextToVideoSpec(), newHeyGenVideoImageToVideoSpec(),
 	newVolcengineLipSyncVideoSpec(),
@@ -2794,6 +2797,26 @@ func newHailuoImageToVideoSpec() actionSpec {
 		return client.Hailuo.ImageToVideo.Run(ctx, params.(hailuo.ImageToVideoParams), opts...)
 	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
 		return client.Hailuo.ImageToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newMuseVideoTextToVideoSpec() actionSpec {
+	return actionSpec{service: "muse-video", action: "text-to-video", isAsync: true, inputFields: inputFieldsFor[musevideo.TextToVideoParams](), decode: decodeInto[musevideo.TextToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.MuseVideo.TextToVideo.Create(ctx, params.(musevideo.TextToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.MuseVideo.TextToVideo.Run(ctx, params.(musevideo.TextToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.MuseVideo.TextToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newMuseVideoImageToVideoSpec() actionSpec {
+	return actionSpec{service: "muse-video", action: "image-to-video", isAsync: true, inputFields: inputFieldsFor[musevideo.ImageToVideoParams](), decode: decodeInto[musevideo.ImageToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.MuseVideo.ImageToVideo.Create(ctx, params.(musevideo.ImageToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.MuseVideo.ImageToVideo.Run(ctx, params.(musevideo.ImageToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.MuseVideo.ImageToVideo.Get(ctx, id, opts...)
 	}}
 }
 

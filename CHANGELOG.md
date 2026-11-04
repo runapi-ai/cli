@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.17.0](https://github.com/runapi-ai/cli/releases/tag/v0.17.0) - 2026-11-04
+
+### Added
+- Support nano-banana-2.1 for single-image generation and editing at 1K, 2K, and 4K.
+- Add Muse Video text-to-video and image-to-video commands.
+
+### Changed
+- Accept omitted and empty Producer prompt and lyrics values while retaining the instrumental lyrics validation.
+- Withhold unreleased Vidu and Qwen 2.1 callable metadata; constrain unconfirmed Seedance adaptive-duration projections where present.
+
+### Fixed
+- Require a nonempty dialogue array whose turns contain text and voice, matching the ElevenLabs text-to-dialogue API contract.
+- Upgrade the indirect dependency chain promptui → chzyer/readline → golang.org/x/sys.
+
+
 ## [v0.16.0](https://github.com/runapi-ai/cli/releases/tag/v0.16.0) - 2026-10-22
 
 ### Breaking
