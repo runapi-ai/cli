@@ -1,5 +1,37 @@
 # Changelog
 
+## [v0.18.0](https://github.com/runapi-ai/cli/releases/tag/v0.18.0) - 2026-12-01
+
+### Added
+- Support nano-banana-2.1 for single-image generation and editing at 1K, 2K, and 4K.
+- Add Muse Video text-to-video and image-to-video commands.
+- Add GPT Image 2.6 text-to-image and edit-image commands.
+- Support the three public Seedream 5.5 model IDs, output resolution and background controls, and layer decomposition image limits and text recognition.
+- Add KIE image upscaling with string multipliers and video upscaling with target resolution, task polling, and typed results.
+- Add MiniMax H3 text-to-image and image editing with typed image results.
+- Support Flash 1.2 generation, reference video editing, reusable characters, and continuation of completed videos with task polling.
+- Add Nemotron 3.5 speech-to-text task creation and result retrieval.
+- Add Suno Speech generation from a description or an exact script with asynchronous task retrieval.
+- Support Seedance 2.5 Flash with frame and audio-only references and explicit reference task types.
+- Support Kling 4.0 standard, series, ecommerce, and webpage images with ordered image results.
+- Add LTX Video text, image, and audio-to-video generation.
+- Expose 4k output resolution for Seedance 2.5, with H.265 (HEVC) 10-bit output.
+
+### Changed
+- Add Kling 4.0 keyframe and reference-to-video actions to the generated CLI contract.
+- Accept omitted and empty Producer prompt and lyrics values while retaining the instrumental lyrics validation.
+- Make the Suno add-samples start_seconds argument optional and default it to 0 seconds.
+- Expose Kling V3 Omni image-to-video custom multi-shot fields, conditional prompt validation, and fixed aspect ratios in the generated CLI contract.
+- The nano-banana-edit edit_image contract now accepts 1 to 10 source_image_urls, matching the service limit.
+- Expose only the Suno V6 model family (`suno-v6`, `suno-v6-mini`, `suno-v6-wild`) in the generated CLI contract and enable `suno-v6` on all Suno music and audio endpoints.
+- Withhold unreleased Vidu and Qwen 2.1 callable metadata; constrain unconfirmed Seedance adaptive-duration projections where present.
+
+### Fixed
+- Require a nonempty dialogue array whose turns contain text and voice, matching the ElevenLabs text-to-dialogue API contract.
+- Upgrade the indirect dependency chain promptui → chzyer/readline → golang.org/x/sys.
+- When an async action or wait reaches --timeout, the error message and JSON details now include the task ID, service, action, and a runapi get command to retrieve the result later.
+
+
 ## [v0.17.0](https://github.com/runapi-ai/cli/releases/tag/v0.17.0) - 2026-11-04
 
 ### Added

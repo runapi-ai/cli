@@ -984,8 +984,8 @@ func TestDynamicImageActionsAreRegistered(t *testing.T) {
 		{service: "flux", action: "text-to-image", fields: []string{"output_count", "Accepted values: flux-2-klein, flux-dev, flux-pro."}},
 		{service: "flux", action: "remix-image", fields: []string{"source_image_url", "Accepted values: flux-dev, flux-pro."}},
 		{service: "imagen-4", action: "remix-image", fields: []string{"source_image_urls", "Accepted values: imagen-4-pro-remix-image."}},
-		{service: "seedream", action: "edit-image", fields: []string{"source_image_urls", "Accepted values: seedream-4.5-edit, seedream-5-lite-edit, seedream-5-pro-edit, seedream-v4-edit."}},
-		{service: "seedream", action: "decompose-layers", fields: []string{"image_url", "Accepted values: seedream-5-pro-layer-decomposition."}},
+		{service: "seedream", action: "edit-image", fields: []string{"source_image_urls", "Accepted values: seedream-4.5-edit, seedream-5-lite-edit, seedream-5-pro-edit, seedream-5.5-edit, seedream-v4-edit.", "seedream-5.5-edit: 1k, 1.5k, 2k"}},
+		{service: "seedream", action: "decompose-layers", fields: []string{"image_url", "max_images", "text_recognition", "maximum output images including base image, 2-100. Default: 30", "Accepted values: seedream-5-pro-layer-decomposition, seedream-5.5-layer-decomposition."}},
 	}
 
 	for _, tc := range cases {
@@ -1142,4 +1142,153 @@ func sunoHelpInputFields(output string) []string {
 		}
 	}
 	return fields
+}
+
+func TestMiniMaxH3ImageCommandsExposeImageFields(t *testing.T) {
+	for _, action := range []string{"text-to-image", "edit-image"} {
+		t.Run(action, func(t *testing.T) {
+			c := newCLI()
+			output := &bytes.Buffer{}
+			c.stdout, c.stderr = output, &bytes.Buffer{}
+			cmd := c.command()
+			cmd.SetArgs([]string{"minimax-h3", action, "--help"})
+			if err := cmd.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			for _, field := range []string{"output_resolution", "enable_prompt_expansion", "output_format", "width", "height", "seed"} {
+				if !strings.Contains(output.String(), field) {
+					t.Fatalf("missing %s in help: %s", field, output.String())
+				}
+			}
+			if action == "edit-image" && !strings.Contains(output.String(), "source_image_urls") {
+				t.Fatalf("missing source images in help: %s", output.String())
+			}
+		})
+	}
+}
+
+func TestSunoTextToSpeechCommandIsRegistered(t *testing.T) {
+	c := newCLI()
+	c.stdout = &bytes.Buffer{}
+	c.stderr = &bytes.Buffer{}
+	cmd := c.command()
+	cmd.SetArgs([]string{"suno", "text-to-speech", "--help"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	output := c.stdout.(*bytes.Buffer).String()
+	for _, field := range []string{"custom_mode", "script", "background_music"} {
+		if !strings.Contains(output, field) {
+			t.Fatalf("missing speech field %s in help: %s", field, output)
+		}
+	}
+}
+
+func TestSunoTextToSpeechSubmitsAndRetrieves(t *testing.T) {
+	isolateConfig(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == "POST" && r.URL.Path == "/api/v1/suno/text_to_speech" {
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			if body["custom_mode"] != false || body["model"] != "suno-speech" || body["prompt"] != "A welcome message" {
+				t.Errorf("unexpected speech body: %#v", body)
+			}
+			_, _ = w.Write([]byte(`{"id":"speech-1","status":"processing"}`))
+			return
+		}
+		if r.Method == "GET" && r.URL.Path == "/api/v1/suno/text_to_speech/speech-1" {
+			_, _ = w.Write([]byte(`{"id":"speech-1","status":"completed","audios":[{"id":"audio-1","audio_url":"https://file.runapi.ai/speech.mp3","duration":2.5}]}`))
+			return
+		}
+		t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+	for _, args := range [][]string{
+		{"suno", "text-to-speech", "--async", "--input", `{"model":"suno-speech","custom_mode":false,"prompt":"A welcome message"}`},
+		{"get", "speech-1", "--service", "suno", "--action", "text-to-speech"},
+	} {
+		c := newCLI()
+		c.stdout, c.stderr = &bytes.Buffer{}, &bytes.Buffer{}
+		cmd := c.command()
+		cmd.SetArgs(append(args, "--api-key", "test-key", "--base-url", server.URL))
+		if err := cmd.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(c.stdout.(*bytes.Buffer).String(), "speech-1") {
+			t.Fatalf("missing task result: %s", c.stdout.(*bytes.Buffer).String())
+		}
+	}
+}
+
+func TestGptImage26CommandsSendCanonicalRequests(t *testing.T) {
+	isolateConfig(t)
+	for _, operation := range []string{"text-to-image", "edit-image"} {
+		t.Run(operation, func(t *testing.T) {
+			expectedPath := "/api/v1/gpt_image_2_6/" + strings.ReplaceAll(operation, "-", "_")
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPost || r.URL.Path != expectedPath {
+					t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+				}
+				var body map[string]any
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Fatal(err)
+				}
+				if body["model"] != "gpt-image-2.6-flare" || body["prompt"] != "A red cube" || body["output_format"] != "png" {
+					t.Errorf("unexpected body: %#v", body)
+				}
+				if operation == "edit-image" {
+					images, ok := body["source_image_urls"].([]any)
+					if !ok || len(images) != 1 || images[0] != "https://cdn.runapi.ai/source.png" {
+						t.Errorf("unexpected source images: %#v", body["source_image_urls"])
+					}
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"id":"task-gpt26","status":"processing"}`))
+			}))
+			defer server.Close()
+			c := newCLI()
+			c.stdout, c.stderr = &bytes.Buffer{}, &bytes.Buffer{}
+			cmd := c.command()
+			cmd.SetArgs([]string{"gpt-image-2.6", operation, "--api-key", "test-key", "--base-url", server.URL, "--async", "--input", `{"model":"gpt-image-2.6-flare","prompt":"A red cube","output_format":"png","source_image_urls":["https://cdn.runapi.ai/source.png"]}`})
+			if err := cmd.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(c.stdout.(*bytes.Buffer).String(), "task-gpt26") {
+				t.Fatalf("task result missing: %s", c.stdout.(*bytes.Buffer).String())
+			}
+		})
+	}
+}
+
+func TestNemotronCommandCreatesTranscription(t *testing.T) {
+	isolateConfig(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/api/v1/nemotron/speech_to_text" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatal(err)
+		}
+		if body["model"] != "nemotron-3.5-transcribe" || body["source_audio_url"] != "https://cdn.runapi.ai/public/samples/voice.mp3" || body["timestamps"] != false {
+			t.Errorf("unexpected body: %#v", body)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"id":"nemotron_task","status":"processing"}`))
+	}))
+	defer server.Close()
+	c := newCLI()
+	c.stdout, c.stderr = &bytes.Buffer{}, &bytes.Buffer{}
+	cmd := c.command()
+	cmd.SetArgs([]string{"nemotron", "speech-to-text", "--api-key", "test", "--base-url", server.URL, "--async", "--input", `{"model":"nemotron-3.5-transcribe","source_audio_url":"https://cdn.runapi.ai/public/samples/voice.mp3","timestamps":false}`})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(c.stdout.(*bytes.Buffer).String(), "nemotron_task") {
+		t.Fatal("task creation response missing")
+	}
 }

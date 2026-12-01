@@ -23,6 +23,7 @@ import (
 	"github.com/runapi-ai/gpt-4o-image-sdk/go/gpt4oimage"
 	"github.com/runapi-ai/gpt-image-2-sdk/go/gptimage2"
 	"github.com/runapi-ai/gpt-image-2.5-sdk/go/gptimage25"
+	"github.com/runapi-ai/gpt-image-2.6-sdk/go/gptimage26"
 	"github.com/runapi-ai/gpt-image-sdk/go/gptimage"
 	"github.com/runapi-ai/grok-imagine-sdk/go/grokimagine"
 	"github.com/runapi-ai/hailuo-sdk/go/hailuo"
@@ -31,12 +32,15 @@ import (
 	"github.com/runapi-ai/ideogram-v3-sdk/go/ideogramv3"
 	"github.com/runapi-ai/imagen-4-sdk/go/imagen4"
 	"github.com/runapi-ai/infinitetalk-sdk/go/infinitetalk"
+	"github.com/runapi-ai/kie-sdk/go/kie"
 	"github.com/runapi-ai/kling-sdk/go/kling"
+	"github.com/runapi-ai/ltx-video-sdk/go/ltxvideo"
 	"github.com/runapi-ai/luma-sdk/go/luma"
 	"github.com/runapi-ai/midjourney-sdk/go/midjourney"
-	"github.com/runapi-ai/muse-video-sdk/go/musevideo"
 	"github.com/runapi-ai/minimax-h3-sdk/go/minimaxh3"
+	"github.com/runapi-ai/muse-video-sdk/go/musevideo"
 	"github.com/runapi-ai/nano-banana-sdk/go/nanobanana"
+	"github.com/runapi-ai/nemotron-sdk/go/nemotron"
 	"github.com/runapi-ai/omnihuman-sdk/go/omnihuman"
 	"github.com/runapi-ai/openai-transcription-sdk/go/openaitranscription"
 	"github.com/runapi-ai/openai-tts-sdk/go/openaitts"
@@ -65,6 +69,7 @@ import (
 // All sub-clients share a single HTTP transport, so [option.ClientOption] values
 // (API key, base URL, timeouts) only need to be set once via [NewClient].
 type Client struct {
+	Nemotron *nemotron.Client
 	// Base provides the Universal Resources (Files, Account) on every client.
 	base.Base
 	// Suno creates and manipulates music: text-to-music, extend, cover, remix,
@@ -133,7 +138,7 @@ type Client struct {
 	// Midjourney generates and edits images, animates images, and exposes image helpers.
 	Midjourney *midjourney.Client
 	// Hailuo generates video from text or images with Hailuo models.
-	Hailuo *hailuo.Client
+	Hailuo    *hailuo.Client
 	MuseVideo *musevideo.Client
 	// MiniMaxH3 generates video from text, reference media, or first and last frames.
 	MiniMaxH3 *minimaxh3.Client
@@ -141,25 +146,30 @@ type Client struct {
 	HeyGenVideo *heygenvideo.Client
 	// VolcengineLipSync drives source video lip movement from audio.
 	VolcengineLipSync *volcenginelipsync.Client
-	// HappyHorse generates video from text, images, or character prompts, and
-	// edits existing video with HappyHorse models.
+	// HappyHorse generates and edits videos from text, images, or character prompts.
 	HappyHorse *happyhorse.Client
+	// LtxVideo generates videos from text, images, or audio.
+	LtxVideo *ltxvideo.Client
 	// Vidu generates video from images and references.
-	Vidu       *vidu.Client
-	PixVerse   *pixverse.Client
+	Vidu     *vidu.Client
+	PixVerse *pixverse.Client
 	// GptImage generates and edits images with GPT Image 1.5 models.
 	GptImage *gptimage.Client
 	// GptImage2 generates and edits images with GPT Image 2 models.
 	GptImage2 *gptimage2.Client
 	// GptImage25 generates and edits images with GPT Image 2.5 models.
 	GptImage25 *gptimage25.Client
+	// GptImage26 generates and edits images with GPT Image 2.6 models.
+	GptImage26 *gptimage26.Client
 	// Gpt4oImage generates images with GPT-4o Image models.
 	Gpt4oImage *gpt4oimage.Client
 	// GrokImagine generates video and images, edits images, extends and
 	// upscales outputs with Grok-Imagine models.
 	GrokImagine *grokimagine.Client
 	// Topaz upscales images and video to higher resolutions using Topaz models.
+	// Kie upscales images and video to higher resolutions using Kie models.
 	Topaz *topaz.Client
+	Kie   *kie.Client
 	// Typesafe evaluates application state against Choice, Score, and Noul questions.
 	Typesafe *typesafe.Client
 }
@@ -212,6 +222,7 @@ func NewClientWithHTTP(httpClient core.HTTPClient) *Client {
 		Recraft:             recraft.NewClientWithHTTP(httpClient),
 		ZImage:              zimage.NewClientWithHTTP(httpClient),
 		IdeogramV3:          ideogramv3.NewClientWithHTTP(httpClient),
+		Nemotron:            nemotron.NewClientWithHTTP(httpClient),
 		Elevenlabs:          elevenlabs.NewClientWithHTTP(httpClient),
 		InfiniteTalk:        infinitetalk.NewClientWithHTTP(httpClient),
 		OmniHuman:           omnihuman.NewClientWithHTTP(httpClient),
@@ -224,14 +235,17 @@ func NewClientWithHTTP(httpClient core.HTTPClient) *Client {
 		HeyGenVideo:         heygenvideo.NewClientWithHTTP(httpClient),
 		VolcengineLipSync:   volcenginelipsync.NewClientWithHTTP(httpClient),
 		HappyHorse:          happyhorse.NewClientWithHTTP(httpClient),
+		LtxVideo:            ltxvideo.NewClientWithHTTP(httpClient),
 		Vidu:                vidu.NewClientWithHTTP(httpClient),
 		PixVerse:            pixverse.NewClientWithHTTP(httpClient),
 		GptImage:            gptimage.NewClientWithHTTP(httpClient),
 		GptImage2:           gptimage2.NewClientWithHTTP(httpClient),
 		GptImage25:          gptimage25.NewClientWithHTTP(httpClient),
+		GptImage26:          gptimage26.NewClientWithHTTP(httpClient),
 		Gpt4oImage:          gpt4oimage.NewClientWithHTTP(httpClient),
 		GrokImagine:         grokimagine.NewClientWithHTTP(httpClient),
 		Topaz:               topaz.NewClientWithHTTP(httpClient),
+		Kie:                 kie.NewClientWithHTTP(httpClient),
 		Typesafe:            typesafe.NewClientWithHTTP(httpClient),
 	}
 }

@@ -94,6 +94,12 @@ TASK_ID=$(runapi suno generate --async --input-file song.json | jq -r .id)
 runapi wait "$TASK_ID" --service suno --action generate
 ```
 
+A wait timeout (exit code 5) does not mean the task failed: it keeps running
+server-side. The JSON error on stdout includes `details.task_id` and
+`details.retrieve_command` (for example
+`runapi get <task-id> --service suno --action generate`), so you can fetch the
+result later without resubmitting, even when stderr is hidden or `--quiet` is set.
+
 ## Live pricing
 
 Price Schedule listing and reservation quotes read the current RunAPI runtime
@@ -101,10 +107,10 @@ contract. They return JSON on stdout and do not require credentials unless a
 quote's params refer to an Account-owned source task.
 
 ```bash
-runapi pricing list --service suno --action text_to_music --model suno-v4
-runapi pricing quote --service suno --action text_to_music --model suno-v4 \
+runapi pricing list --service suno --action text_to_music --model suno-v6
+runapi pricing quote --service suno --action text_to_music --model suno-v6 \
   --params '{"vocal_mode":"auto_lyrics","prompt":"A chill lo-fi beat"}'
-runapi pricing quote --service suno --action text_to_music --model suno-v4 \
+runapi pricing quote --service suno --action text_to_music --model suno-v6 \
   --params-file pricing-inputs.json
 ```
 

@@ -132,6 +132,37 @@ func TestGeminiCharacterPollDoesNotReplayCreationParams(t *testing.T) {
 	}
 }
 
+func TestSeedanceFlashForwardsReferenceControlsWithoutPrompt(t *testing.T) {
+	isolateConfig(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/seedance/text_to_video" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		if body["model"] != "seedance-2.5-flash" || body["omni_reference_task_type"] != "reference" {
+			t.Errorf("unexpected Flash body: %v", body)
+		}
+		if _, ok := body["prompt"]; ok {
+			t.Error("expected omitted prompt")
+		}
+		_, _ = w.Write([]byte(`{"id":"task_flash"}`))
+	}))
+	defer server.Close()
+
+	c := newCLI()
+	c.stdout = &bytes.Buffer{}
+	c.stderr = &bytes.Buffer{}
+	if code := c.run([]string{"--api-key", "test-key", "--base-url", server.URL, "--async", "seedance", "text-to-video", "--input", `{"model":"seedance-2.5-flash","reference_audio_urls":["https://cdn.runapi.ai/public/samples/music.mp3"],"omni_reference_task_type":"reference"}`}); code != 0 {
+		t.Fatalf("expected success, got %d: %s", code, c.stderr.(*bytes.Buffer).String())
+	}
+	if !strings.Contains(c.stdout.(*bytes.Buffer).String(), "task_flash") {
+		t.Fatalf("unexpected task response: %s", c.stdout.(*bytes.Buffer).String())
+	}
+}
+
 func TestHybridActionSpecsUseRunLifecycle(t *testing.T) {
 	actions := [][2]string{
 		{"fish-audio", "create-voice"},

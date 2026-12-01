@@ -31,6 +31,7 @@ import (
 	"github.com/runapi-ai/gpt-4o-image-sdk/go/gpt4oimage"
 	"github.com/runapi-ai/gpt-image-2-sdk/go/gptimage2"
 	"github.com/runapi-ai/gpt-image-2.5-sdk/go/gptimage25"
+	"github.com/runapi-ai/gpt-image-2.6-sdk/go/gptimage26"
 	"github.com/runapi-ai/gpt-image-sdk/go/gptimage"
 	"github.com/runapi-ai/grok-imagine-sdk/go/grokimagine"
 	"github.com/runapi-ai/hailuo-sdk/go/hailuo"
@@ -39,12 +40,15 @@ import (
 	"github.com/runapi-ai/ideogram-v3-sdk/go/ideogramv3"
 	"github.com/runapi-ai/imagen-4-sdk/go/imagen4"
 	"github.com/runapi-ai/infinitetalk-sdk/go/infinitetalk"
+	"github.com/runapi-ai/kie-sdk/go/kie"
 	"github.com/runapi-ai/kling-sdk/go/kling"
+	"github.com/runapi-ai/ltx-video-sdk/go/ltxvideo"
 	"github.com/runapi-ai/luma-sdk/go/luma"
 	"github.com/runapi-ai/midjourney-sdk/go/midjourney"
-	"github.com/runapi-ai/muse-video-sdk/go/musevideo"
 	"github.com/runapi-ai/minimax-h3-sdk/go/minimaxh3"
+	"github.com/runapi-ai/muse-video-sdk/go/musevideo"
 	"github.com/runapi-ai/nano-banana-sdk/go/nanobanana"
+	"github.com/runapi-ai/nemotron-sdk/go/nemotron"
 	"github.com/runapi-ai/omnihuman-sdk/go/omnihuman"
 	"github.com/runapi-ai/openai-transcription-sdk/go/openaitranscription"
 	"github.com/runapi-ai/openai-tts-sdk/go/openaitts"
@@ -229,6 +233,7 @@ func (c *cli) command() *cobra.Command {
 	root.AddCommand(c.serviceCommand("z-image"))
 	root.AddCommand(c.serviceCommand("ideogram-v3"))
 	root.AddCommand(c.serviceCommand("elevenlabs"))
+	root.AddCommand(c.serviceCommand("nemotron"))
 	root.AddCommand(c.serviceCommand("infinitetalk"))
 	root.AddCommand(c.serviceCommand("omnihuman"))
 	root.AddCommand(c.serviceCommand("wan"))
@@ -240,13 +245,16 @@ func (c *cli) command() *cobra.Command {
 	root.AddCommand(c.serviceCommand("heygen-video"))
 	root.AddCommand(c.serviceCommand("volcengine-lip-sync"))
 	root.AddCommand(c.serviceCommand("happyhorse"))
+	root.AddCommand(c.serviceCommand("ltx-video"))
 	root.AddCommand(c.serviceCommand("vidu"))
 	root.AddCommand(c.serviceCommand("gpt-image"))
 	root.AddCommand(c.serviceCommand("gpt-image-2"))
 	root.AddCommand(c.serviceCommand("gpt-image-2.5"))
+	root.AddCommand(c.serviceCommand("gpt-image-2.6"))
 	root.AddCommand(c.serviceCommand("gpt-4o-image"))
 	root.AddCommand(c.serviceCommand("grok-imagine"))
 	root.AddCommand(c.serviceCommand("topaz"))
+	root.AddCommand(c.serviceCommand("kie"))
 	root.AddCommand(c.serviceCommand("pixverse"))
 	root.AddCommand(c.serviceCommand("typesafe"))
 	root.AddCommand(c.getCommand())
@@ -731,8 +739,6 @@ func (c *actionInputHTTPClient) RequestWithResponse(ctx context.Context, method,
 	return c.ResponseHTTPClient.RequestWithResponse(ctx, method, path, opts)
 }
 
-// actionInputFieldValue renders one JSON input value as a form or query field:
-// strings without quotes, every other value as its original JSON text.
 func actionInputFieldValue(raw json.RawMessage) string {
 	var text string
 	if json.Unmarshal(raw, &text) == nil {
@@ -851,11 +857,6 @@ func mediaInputFieldsForSpec(spec actionSpec) []string {
 	return mediaFields
 }
 
-// autoUploadMediaInputs uploads any local file paths found in the spec's media
-// URL fields and rewrites the payload to carry the returned hosted URLs. It
-// decodes the payload once; upload lazily creates the client only when a local
-// path is actually found, and the original payload bytes are returned untouched
-// when nothing needs uploading.
 func (c *cli) autoUploadMediaInputs(mediaFields []string, payload []byte, upload func(value string) (string, error)) ([]byte, error) {
 	object, ok := decodeRawJSONObject(payload)
 	if !ok {
@@ -1030,7 +1031,7 @@ func (c *cli) waitFor(ctx context.Context, spec actionSpec, client *runapi.Clien
 	for {
 		response, err := spec.get(ctx, client, taskID, callOpts)
 		if err != nil {
-			return nil, err
+			return nil, withTaskRecovery(err, spec, taskID)
 		}
 		status := core.NormalizeStatus(response.GetStatus())
 		c.logf("polling status=%s", status)
@@ -1047,10 +1048,52 @@ func (c *cli) waitFor(ctx context.Context, spec actionSpec, client *runapi.Clien
 		timer.Reset(c.pollInterval)
 		select {
 		case <-ctx.Done():
-			return nil, core.NewError(core.ErrTaskTimeout, "Task polling timed out", 0, "", nil, ctx.Err())
+			return nil, withTaskRecovery(core.NewError(core.ErrTaskTimeout, "Task polling timed out", 0, "", nil, ctx.Err()), spec, taskID)
 		case <-timer.C:
 		}
 	}
+}
+
+// withTaskRecovery adds the task ID and a retrieve command to wait timeouts,
+// because the task keeps running server-side after the CLI stops waiting.
+// Other errors, and the original code, status, and cause, pass through as-is.
+func withTaskRecovery(err error, spec actionSpec, taskID string) error {
+	apiErr, ok := errors.AsType[*core.Error](err)
+	if !ok || !(core.IsTimeout(apiErr) || core.IsTaskTimeout(apiErr)) {
+		return err
+	}
+	command := retrieveCommand(spec, taskID)
+	details := map[string]any{}
+	switch original := apiErr.Details.(type) {
+	case nil:
+	case map[string]any:
+		for key, value := range original {
+			details[key] = value
+		}
+	default:
+		details["response"] = original
+	}
+	details["task_id"] = taskID
+	details["service"] = spec.service
+	details["action"] = spec.action
+	details["retrieve_command"] = command
+	recovered := *apiErr
+	recovered.Message = fmt.Sprintf("%s; task %s may still be running. Retrieve it later with: %s", apiErr.Message, taskID, command)
+	recovered.Details = details
+	return &recovered
+}
+
+func retrieveCommand(spec actionSpec, taskID string) string {
+	return "runapi get " + shellArg(taskID) + " --service " + shellArg(spec.service) + " --action " + shellArg(spec.action)
+}
+
+func shellArg(value string) string {
+	if value != "" && strings.IndexFunc(value, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-_.:/@%+=,", r))
+	}) < 0 {
+		return value
+	}
+	return shellQuote(value)
 }
 
 func (c *cli) writeJSON(value any) error {
@@ -1224,7 +1267,6 @@ func decodeInto[T any](data []byte) (any, error) {
 		return nil, core.NewError(core.ErrValidation, "input must be a valid JSON object", 422, "", nil, nil)
 	}
 	var value T
-	// Typed fields supply SDK transport inputs; the original JSON remains authoritative.
 	if err := json.Unmarshal(data, &value); err != nil {
 		if _, businessTypeError := errors.AsType[*json.UnmarshalTypeError](err); !businessTypeError {
 			return nil, core.NewError(core.ErrValidation, "input must be valid JSON for the selected action", 422, "", nil, err)
@@ -1683,7 +1725,7 @@ var allSpecs = []actionSpec{
 	newSunoStitchAudioSpec(), newSunoRemasterAudioSpec(), newSunoAddSamplesSpec(), newSunoInspireMusicSpec(),
 	newSunoAddInstrumentalSpec(), newSunoAddVocalsSpec(), newSunoSeparateAudioStemsSpec(), newSunoGenerateMidiSpec(), newSunoConvertAudioSpec(),
 	newSunoVisualizeMusicSpec(), newSunoGenerateLyricsSpec(), newSunoBlendLyricsSpec(), newSunoGetTimestampedLyricsSpec(), newSunoReplaceSectionSpec(), newSunoCreateMashupSpec(),
-	newSunoTextToSoundSpec(), newSunoVoiceToValidationPhraseSpec(), newSunoRegenerateValidationPhraseSpec(), newSunoGenerateVoiceSpec(), newSunoCheckVoiceSpec(),
+	newSunoTextToSoundSpec(), newSunoTextToSpeechSpec(), newSunoVoiceToValidationPhraseSpec(), newSunoRegenerateValidationPhraseSpec(), newSunoGenerateVoiceSpec(), newSunoCheckVoiceSpec(),
 	newSunoGeneratePersonaSpec(), newSunoBoostStyleSpec(),
 	newSunoPersonasSpec(), newSunoVoicesSpec(), newSunoStyleExpansionsSpec(), newSunoTimestampedLyricsSpec(),
 	newSunoAudioExportsSpec(), newSunoMusicVisualizationsSpec(), newSunoMusicFromSampleSpec(),
@@ -1693,9 +1735,9 @@ var allSpecs = []actionSpec{
 	newSeedanceTextToVideoSpec(),
 	newSeedreamTextToImageSpec(), newSeedreamEditImageSpec(), newSeedreamDecomposeLayersSpec(),
 	newRunwayTextToVideoSpec(), newRunwayExtendVideoSpec(), newRunwayAlephEditVideoSpec(),
-	newKlingTextToVideoSpec(), newKlingAvatarSpec(), newKlingImageToVideoSpec(), newKlingMotionControlSpec(), newKlingExtendVideoSpec(), newKlingEditVideoSpec(),
+	newKlingTextToImageSpec(), newKlingTextToVideoSpec(), newKlingAvatarSpec(), newKlingImageToVideoSpec(), newKlingMotionControlSpec(), newKlingExtendVideoSpec(), newKlingEditVideoSpec(), newKlingKeyframeToVideoSpec(), newKlingReferenceToVideoSpec(),
 	newFluxKontextTextToImageSpec(), newFlux2TextToImageSpec(), newFlux2RemixImageSpec(), newFluxTextToImageSpec(), newFluxRemixImageSpec(),
-	newGeminiOmniCreateAudioSpec(), newGeminiOmniCreateCharacterSpec(), newGeminiOmniTextToVideoSpec(),
+	newGeminiOmniCreateAudioSpec(), newGeminiOmniCreateCharacterSpec(), newGeminiOmniTextToVideoSpec(), newGeminiOmniExtendVideoSpec(),
 	newOpenAITTSTextToSpeechSpec(), newOpenAITranscriptionSpeechToTextSpec(), newFishAudioTextToSpeechSpec(),
 	newFishAudioCreateVoiceSpec(), newFishAudioListVoicesSpec(), newFishAudioGetVoiceSpec(),
 	newGeminiTTSTextToSpeechSpec(),
@@ -1707,6 +1749,7 @@ var allSpecs = []actionSpec{
 	newTypesafeSystemOneSpec(),
 	newIdeogramV3TextToImageSpec(), newIdeogramV3EditImageSpec(), newIdeogramV3RemixImageSpec(), newIdeogramV3ReframeImageSpec(),
 	newElevenlabsSpeechSpec(), newElevenlabsDialogueSpec(), newElevenlabsSoundEffectSpec(), newElevenlabsTranscriptionSpec(), newElevenlabsAudioIsolationSpec(),
+	newNemotronTranscriptionSpec(),
 	newInfiniteTalkAudioToVideoSpec(),
 	newOmniHumanAudioToVideoSpec(), newOmniHumanHumanIdentificationSpec(), newOmniHumanSubjectDetectionSpec(),
 	newWanTextToVideoSpec(), newWanImageToVideoSpec(), newWanSpeechToVideoSpec(),
@@ -1716,15 +1759,17 @@ var allSpecs = []actionSpec{
 	newMidjourneyImageToPromptSpec(), newMidjourneyShortenPromptSpec(), newMidjourneyGetSeedSpec(),
 	newHailuoTextToVideoSpec(), newHailuoImageToVideoSpec(),
 	newMuseVideoTextToVideoSpec(), newMuseVideoImageToVideoSpec(),
-	newMiniMaxH3TextToVideoSpec(), newMiniMaxH3ImageToVideoSpec(),
+	newMiniMaxH3TextToImageSpec(), newMiniMaxH3EditImageSpec(), newMiniMaxH3TextToVideoSpec(), newMiniMaxH3ImageToVideoSpec(),
 	newHeyGenVideoTextToVideoSpec(), newHeyGenVideoImageToVideoSpec(),
 	newVolcengineLipSyncVideoSpec(),
 	newHappyHorseTextToVideoSpec(), newHappyHorseImageToVideoSpec(), newHappyHorseEditVideoSpec(),
+	newLtxVideoTextToVideoSpec(), newLtxVideoImageToVideoSpec(), newLtxVideoAudioToVideoSpec(),
 	newViduImageToVideoSpec(), newViduReferenceToVideoSpec(),
-	newGptImageTextToImageSpec(), newGptImageEditImageSpec(), newGptImage2TextToImageSpec(), newGptImage2EditImageSpec(), newGptImage25TextToImageSpec(), newGptImage25EditImageSpec(), newGpt4oImageTextToImageSpec(),
+	newGptImageTextToImageSpec(), newGptImageEditImageSpec(), newGptImage2TextToImageSpec(), newGptImage2EditImageSpec(), newGptImage25TextToImageSpec(), newGptImage25EditImageSpec(), newGptImage26TextToImageSpec(), newGptImage26EditImageSpec(), newGpt4oImageTextToImageSpec(),
 	newGrokImagineTextToVideoSpec(), newGrokImagineImageToVideoSpec(), newGrokImagineTextToImageSpec(), newGrokImagineSegmentMapSpec(), newGrokImagineEditImageSpec(),
 	newGrokImagineExtendSpec(), newGrokImagineUpscaleSpec(),
 	newTopazUpscaleImageSpec(), newTopazUpscaleVideoSpec(),
+	newKieUpscaleImageSpec(), newKieUpscaleVideoSpec(),
 	newPixVerseTextToVideoSpec(), newPixVerseImageToVideoSpec(), newPixVerseEditVideoSpec(), newPixVerseTransitionVideoSpec(), newPixVerseExtendVideoSpec(),
 }
 
@@ -2218,6 +2263,26 @@ func newKlingEditVideoSpec() actionSpec {
 		return client.Kling.EditVideo.Get(ctx, id, opts...)
 	}}
 }
+
+func newKlingKeyframeToVideoSpec() actionSpec {
+	return actionSpec{service: "kling", action: "keyframe-to-video", isAsync: true, inputFields: inputFieldsFor[kling.KeyframeToVideoParams](), decode: decodeInto[kling.KeyframeToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.Kling.KeyframeToVideo.Create(ctx, params.(kling.KeyframeToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.Kling.KeyframeToVideo.Run(ctx, params.(kling.KeyframeToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.Kling.KeyframeToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newKlingReferenceToVideoSpec() actionSpec {
+	return actionSpec{service: "kling", action: "reference-to-video", isAsync: true, inputFields: inputFieldsFor[kling.ReferenceToVideoParams](), decode: decodeInto[kling.ReferenceToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.Kling.ReferenceToVideo.Create(ctx, params.(kling.ReferenceToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.Kling.ReferenceToVideo.Run(ctx, params.(kling.ReferenceToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.Kling.ReferenceToVideo.Get(ctx, id, opts...)
+	}}
+}
 func newFluxKontextTextToImageSpec() actionSpec {
 	return actionSpec{service: "flux-kontext", action: "text-to-image", isAsync: true, inputFields: inputFieldsFor[fluxkontext.TextToImageParams](), decode: decodeInto[fluxkontext.TextToImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
 		return client.FluxKontext.TextToImage.Create(ctx, params.(fluxkontext.TextToImageParams), opts...)
@@ -2327,6 +2392,16 @@ func newGeminiOmniTextToVideoSpec() actionSpec {
 		return client.GeminiOmni.TextToVideo.Run(ctx, params.(geminiomni.TextToVideoParams), opts...)
 	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
 		return client.GeminiOmni.TextToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newGeminiOmniExtendVideoSpec() actionSpec {
+	return actionSpec{service: "gemini-omni", action: "extend-video", isAsync: true, inputFields: inputFieldsFor[geminiomni.ExtendVideoParams](), decode: decodeInto[geminiomni.ExtendVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.GeminiOmni.ExtendVideo.Create(ctx, params.(geminiomni.ExtendVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.GeminiOmni.ExtendVideo.Run(ctx, params.(geminiomni.ExtendVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.GeminiOmni.ExtendVideo.Get(ctx, id, opts...)
 	}}
 }
 
@@ -2770,6 +2845,26 @@ func newGptImage25EditImageSpec() actionSpec {
 	}}
 }
 
+func newGptImage26TextToImageSpec() actionSpec {
+	return actionSpec{service: "gpt-image-2.6", action: "text-to-image", isAsync: true, inputFields: inputFieldsFor[gptimage26.TextToImageParams](), decode: decodeInto[gptimage26.TextToImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.GptImage26.TextToImage.Create(ctx, params.(gptimage26.TextToImageParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.GptImage26.TextToImage.Run(ctx, params.(gptimage26.TextToImageParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.GptImage26.TextToImage.Get(ctx, id, opts...)
+	}}
+}
+
+func newGptImage26EditImageSpec() actionSpec {
+	return actionSpec{service: "gpt-image-2.6", action: "edit-image", isAsync: true, inputFields: inputFieldsFor[gptimage26.EditImageParams](), decode: decodeInto[gptimage26.EditImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.GptImage26.EditImage.Create(ctx, params.(gptimage26.EditImageParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.GptImage26.EditImage.Run(ctx, params.(gptimage26.EditImageParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.GptImage26.EditImage.Get(ctx, id, opts...)
+	}}
+}
+
 func newGpt4oImageTextToImageSpec() actionSpec {
 	return actionSpec{service: "gpt-4o-image", action: "text-to-image", isAsync: true, inputFields: inputFieldsFor[gpt4oimage.TextToImageParams](), decode: decodeInto[gpt4oimage.TextToImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
 		return client.Gpt4oImage.TextToImage.Create(ctx, params.(gpt4oimage.TextToImageParams), opts...)
@@ -3040,6 +3135,26 @@ func newTopazUpscaleVideoSpec() actionSpec {
 	}}
 }
 
+func newKieUpscaleImageSpec() actionSpec {
+	return actionSpec{service: "kie", action: "upscale-image", isAsync: true, inputFields: inputFieldsFor[kie.UpscaleImageParams](), decode: decodeInto[kie.UpscaleImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.Kie.UpscaleImage.Create(ctx, params.(kie.UpscaleImageParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.Kie.UpscaleImage.Run(ctx, params.(kie.UpscaleImageParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.Kie.UpscaleImage.Get(ctx, id, opts...)
+	}}
+}
+
+func newKieUpscaleVideoSpec() actionSpec {
+	return actionSpec{service: "kie", action: "upscale-video", isAsync: true, inputFields: inputFieldsFor[kie.UpscaleVideoParams](), decode: decodeInto[kie.UpscaleVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.Kie.UpscaleVideo.Create(ctx, params.(kie.UpscaleVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.Kie.UpscaleVideo.Run(ctx, params.(kie.UpscaleVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.Kie.UpscaleVideo.Get(ctx, id, opts...)
+	}}
+}
+
 func newViduImageToVideoSpec() actionSpec {
 	return actionSpec{service: "vidu", action: "image-to-video", isAsync: true, inputFields: inputFieldsFor[vidu.ImageToVideoParams](), decode: decodeInto[vidu.ImageToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
 		return client.Vidu.ImageToVideo.Create(ctx, params.(vidu.ImageToVideoParams), opts...)
@@ -3057,5 +3172,85 @@ func newViduReferenceToVideoSpec() actionSpec {
 		return client.Vidu.ReferenceToVideo.Run(ctx, params.(vidu.ReferenceToVideoParams), opts...)
 	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
 		return client.Vidu.ReferenceToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newMiniMaxH3TextToImageSpec() actionSpec {
+	return actionSpec{service: "minimax-h3", action: "text-to-image", isAsync: true, inputFields: inputFieldsFor[minimaxh3.TextToImageParams](), decode: decodeInto[minimaxh3.TextToImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.MiniMaxH3.TextToImage.Create(ctx, params.(minimaxh3.TextToImageParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.MiniMaxH3.TextToImage.Run(ctx, params.(minimaxh3.TextToImageParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.MiniMaxH3.TextToImage.Get(ctx, id, opts...)
+	}}
+}
+
+func newMiniMaxH3EditImageSpec() actionSpec {
+	return actionSpec{service: "minimax-h3", action: "edit-image", isAsync: true, inputFields: inputFieldsFor[minimaxh3.EditImageParams](), decode: decodeInto[minimaxh3.EditImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.MiniMaxH3.EditImage.Create(ctx, params.(minimaxh3.EditImageParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.MiniMaxH3.EditImage.Run(ctx, params.(minimaxh3.EditImageParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.MiniMaxH3.EditImage.Get(ctx, id, opts...)
+	}}
+}
+
+func newSunoTextToSpeechSpec() actionSpec {
+	return actionSpec{service: "suno", action: "text-to-speech", isAsync: true, inputFields: inputFieldsFor[suno.TextToSpeechParams](), decode: decodeInto[suno.TextToSpeechParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.Suno.TextToSpeech.Create(ctx, params.(suno.TextToSpeechParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.Suno.TextToSpeech.Run(ctx, params.(suno.TextToSpeechParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.Suno.TextToSpeech.Get(ctx, id, opts...)
+	}}
+}
+
+func newKlingTextToImageSpec() actionSpec {
+	return actionSpec{service: "kling", action: "text-to-image", isAsync: true, inputFields: inputFieldsFor[kling.TextToImageParams](), decode: decodeInto[kling.TextToImageParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.Kling.TextToImage.Create(ctx, params.(kling.TextToImageParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.Kling.TextToImage.Run(ctx, params.(kling.TextToImageParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.Kling.TextToImage.Get(ctx, id, opts...)
+	}}
+}
+
+func newLtxVideoTextToVideoSpec() actionSpec {
+	return actionSpec{service: "ltx-video", action: "text-to-video", isAsync: true, inputFields: inputFieldsFor[ltxvideo.TextToVideoParams](), decode: decodeInto[ltxvideo.TextToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.LtxVideo.TextToVideo.Create(ctx, params.(ltxvideo.TextToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.LtxVideo.TextToVideo.Run(ctx, params.(ltxvideo.TextToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.LtxVideo.TextToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newLtxVideoImageToVideoSpec() actionSpec {
+	return actionSpec{service: "ltx-video", action: "image-to-video", isAsync: true, inputFields: inputFieldsFor[ltxvideo.ImageToVideoParams](), decode: decodeInto[ltxvideo.ImageToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.LtxVideo.ImageToVideo.Create(ctx, params.(ltxvideo.ImageToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.LtxVideo.ImageToVideo.Run(ctx, params.(ltxvideo.ImageToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.LtxVideo.ImageToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newLtxVideoAudioToVideoSpec() actionSpec {
+	return actionSpec{service: "ltx-video", action: "audio-to-video", isAsync: true, inputFields: inputFieldsFor[ltxvideo.AudioToVideoParams](), decode: decodeInto[ltxvideo.AudioToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.LtxVideo.AudioToVideo.Create(ctx, params.(ltxvideo.AudioToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.LtxVideo.AudioToVideo.Run(ctx, params.(ltxvideo.AudioToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.LtxVideo.AudioToVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newNemotronTranscriptionSpec() actionSpec {
+	return actionSpec{service: "nemotron", action: "speech-to-text", isAsync: true, inputFields: inputFieldsFor[nemotron.SpeechToTextParams](), decode: decodeInto[nemotron.SpeechToTextParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.Nemotron.SpeechToText.Create(ctx, params.(nemotron.SpeechToTextParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.Nemotron.SpeechToText.Run(ctx, params.(nemotron.SpeechToTextParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.Nemotron.SpeechToText.Get(ctx, id, opts...)
 	}}
 }
