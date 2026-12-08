@@ -28,6 +28,7 @@ import (
 	"github.com/runapi-ai/grok-imagine-sdk/go/grokimagine"
 	"github.com/runapi-ai/hailuo-sdk/go/hailuo"
 	"github.com/runapi-ai/happyhorse-sdk/go/happyhorse"
+	"github.com/runapi-ai/happywan-sdk/go/happywan"
 	"github.com/runapi-ai/heygen-video-sdk/go/heygenvideo"
 	"github.com/runapi-ai/ideogram-v3-sdk/go/ideogramv3"
 	"github.com/runapi-ai/imagen-4-sdk/go/imagen4"
@@ -148,6 +149,7 @@ type Client struct {
 	VolcengineLipSync *volcenginelipsync.Client
 	// HappyHorse generates and edits videos from text, images, or character prompts.
 	HappyHorse *happyhorse.Client
+	HappyWan   *happywan.Client
 	// LtxVideo generates videos from text, images, or audio.
 	LtxVideo *ltxvideo.Client
 	// Vidu generates video from images and references.
@@ -235,6 +237,7 @@ func NewClientWithHTTP(httpClient core.HTTPClient) *Client {
 		HeyGenVideo:         heygenvideo.NewClientWithHTTP(httpClient),
 		VolcengineLipSync:   volcenginelipsync.NewClientWithHTTP(httpClient),
 		HappyHorse:          happyhorse.NewClientWithHTTP(httpClient),
+		HappyWan:            happywan.NewClientWithHTTP(httpClient),
 		LtxVideo:            ltxvideo.NewClientWithHTTP(httpClient),
 		Vidu:                vidu.NewClientWithHTTP(httpClient),
 		PixVerse:            pixverse.NewClientWithHTTP(httpClient),

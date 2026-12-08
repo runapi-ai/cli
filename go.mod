@@ -21,6 +21,7 @@ require (
 	github.com/runapi-ai/grok-imagine-sdk/go v0.3.1
 	github.com/runapi-ai/hailuo-sdk/go v0.4.0
 	github.com/runapi-ai/happyhorse-sdk/go v0.3.0
+	github.com/runapi-ai/happywan-sdk/go v0.2.0
 	github.com/runapi-ai/heygen-video-sdk/go v0.1.0
 	github.com/runapi-ai/ideogram-v3-sdk/go v0.3.0
 	github.com/runapi-ai/imagen-4-sdk/go v0.3.0

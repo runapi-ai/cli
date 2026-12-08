@@ -43,6 +43,8 @@ github.com/runapi-ai/hailuo-sdk/go v0.4.0 h1:q9v4ZHtT84nV7kRfMrUN48917Zns+Vi6TQa
 github.com/runapi-ai/hailuo-sdk/go v0.4.0/go.mod h1:r8y+naiGV/CZzebTefMrdqWMNE0IdUWu/yGv2adNUbo=
 github.com/runapi-ai/happyhorse-sdk/go v0.3.0 h1:zHk3wwqUoZl4kGfqpPS+ylBvUAHZ3bjKMHMyvfcfbb4=
 github.com/runapi-ai/happyhorse-sdk/go v0.3.0/go.mod h1:NOvqYtI344TlKw0ycJC3O9vFJPulXF68D9iH4HpjPeI=
+github.com/runapi-ai/happywan-sdk/go v0.2.0 h1:M6VTh3N4rEK+Ko9iCY+9dJ5hmxB3No4qVpMN42F6uIU=
+github.com/runapi-ai/happywan-sdk/go v0.2.0/go.mod h1:0x6wFbC9m5I5Cj4E6YGIpvJvqNQIuC8HQ52MzBoNSIs=
 github.com/runapi-ai/heygen-video-sdk/go v0.1.0 h1:Xcln8JmiKWC0ljSpS8DK5HzcjzWn5sVY4RXLpmEGn/k=
 github.com/runapi-ai/heygen-video-sdk/go v0.1.0/go.mod h1:T0weh0wD7vstA7z6a/jbEdOMAjouzGnLiteM+rDkSC8=
 github.com/runapi-ai/ideogram-v3-sdk/go v0.3.0 h1:9l7PNsD3wV6ivEO2fpZk+tDc91F/cVG5d9QLdAk51nA=

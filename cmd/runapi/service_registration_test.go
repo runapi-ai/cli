@@ -350,6 +350,44 @@ func TestHappyHorseServiceCommandIsRegistered(t *testing.T) {
 	}
 }
 
+func TestHappyWanServiceCommandIsRegistered(t *testing.T) {
+	c := newCLI()
+	c.stdout = &bytes.Buffer{}
+	c.stderr = &bytes.Buffer{}
+
+	cmd := c.command()
+	cmd.SetArgs([]string{"happywan", "text-to-video", "--help"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+
+	output := c.stdout.(*bytes.Buffer).String()
+	for _, field := range []string{
+		"model",
+		"prompt",
+		"first_frame_image_url",
+		"last_frame_image_url",
+		"reference_image_urls",
+		"reference_video_urls",
+		"reference_audio_urls",
+		"reference_task_type",
+		"output_resolution",
+		"aspect_ratio",
+		"duration_seconds",
+		"generate_audio",
+		"callback_url",
+	} {
+		if !helpHasField(output, field) {
+			t.Fatalf("expected HappyWan text-to-video help to include %s, got:\n%s", field, output)
+		}
+	}
+	for _, forbidden := range []string{"first_frame_url", "last_frame_url", "resolution", "duration", "audio", "nsfw_checker"} {
+		if helpHasField(output, forbidden) {
+			t.Fatalf("expected HappyWan text-to-video help not to expose provider field %s, got:\n%s", forbidden, output)
+		}
+	}
+}
+
 func TestWanServiceCommandUsesCanonicalMediaFields(t *testing.T) {
 	cases := []struct {
 		name      string

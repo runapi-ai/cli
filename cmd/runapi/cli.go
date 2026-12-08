@@ -36,6 +36,7 @@ import (
 	"github.com/runapi-ai/grok-imagine-sdk/go/grokimagine"
 	"github.com/runapi-ai/hailuo-sdk/go/hailuo"
 	"github.com/runapi-ai/happyhorse-sdk/go/happyhorse"
+	"github.com/runapi-ai/happywan-sdk/go/happywan"
 	"github.com/runapi-ai/heygen-video-sdk/go/heygenvideo"
 	"github.com/runapi-ai/ideogram-v3-sdk/go/ideogramv3"
 	"github.com/runapi-ai/imagen-4-sdk/go/imagen4"
@@ -207,6 +208,7 @@ func (c *cli) command() *cobra.Command {
 	root.AddCommand(c.uploadsCommand())
 	root.AddCommand(c.pricingCommand())
 	root.AddCommand(c.apiKeysCommand())
+	root.AddCommand(c.bugReportCommand())
 	root.AddCommand(c.serviceCommand("suno"))
 	root.AddCommand(c.serviceCommand("producer"))
 	root.AddCommand(c.serviceCommand("veo-3-1"))
@@ -245,6 +247,7 @@ func (c *cli) command() *cobra.Command {
 	root.AddCommand(c.serviceCommand("heygen-video"))
 	root.AddCommand(c.serviceCommand("volcengine-lip-sync"))
 	root.AddCommand(c.serviceCommand("happyhorse"))
+	root.AddCommand(c.serviceCommand("happywan"))
 	root.AddCommand(c.serviceCommand("ltx-video"))
 	root.AddCommand(c.serviceCommand("vidu"))
 	root.AddCommand(c.serviceCommand("gpt-image"))
@@ -1763,6 +1766,7 @@ var allSpecs = []actionSpec{
 	newHeyGenVideoTextToVideoSpec(), newHeyGenVideoImageToVideoSpec(),
 	newVolcengineLipSyncVideoSpec(),
 	newHappyHorseTextToVideoSpec(), newHappyHorseImageToVideoSpec(), newHappyHorseEditVideoSpec(),
+	newHappyWanTextToVideoSpec(),
 	newLtxVideoTextToVideoSpec(), newLtxVideoImageToVideoSpec(), newLtxVideoAudioToVideoSpec(),
 	newViduImageToVideoSpec(), newViduReferenceToVideoSpec(),
 	newGptImageTextToImageSpec(), newGptImageEditImageSpec(), newGptImage2TextToImageSpec(), newGptImage2EditImageSpec(), newGptImage25TextToImageSpec(), newGptImage25EditImageSpec(), newGptImage26TextToImageSpec(), newGptImage26EditImageSpec(), newGpt4oImageTextToImageSpec(),
@@ -2992,6 +2996,16 @@ func newHappyHorseEditVideoSpec() actionSpec {
 		return client.HappyHorse.EditVideo.Run(ctx, params.(happyhorse.EditVideoParams), opts...)
 	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
 		return client.HappyHorse.EditVideo.Get(ctx, id, opts...)
+	}}
+}
+
+func newHappyWanTextToVideoSpec() actionSpec {
+	return actionSpec{service: "happywan", action: "text-to-video", isAsync: true, inputFields: inputFieldsFor[happywan.TextToVideoParams](), decode: decodeInto[happywan.TextToVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
+		return client.HappyWan.TextToVideo.Create(ctx, params.(happywan.TextToVideoParams), opts...)
+	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
+		return client.HappyWan.TextToVideo.Run(ctx, params.(happywan.TextToVideoParams), opts...)
+	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+		return client.HappyWan.TextToVideo.Get(ctx, id, opts...)
 	}}
 }
 

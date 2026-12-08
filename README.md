@@ -61,7 +61,7 @@ that will crash at runtime.
 
 ```bash
 # Pin to a specific tag
-curl -fsSL https://runapi.ai/cli/install.sh | sh -s -- --version v0.18.0
+curl -fsSL https://runapi.ai/cli/install.sh | sh -s -- --version v0.19.0
 
 # Install somewhere else
 curl -fsSL https://runapi.ai/cli/install.sh | sh -s -- --dir ~/.local/bin
@@ -77,28 +77,50 @@ runapi login
 runapi auth status
 
 # 2. Generate an image with Nano Banana from JSON.
-runapi nano-banana generate --input '{"prompt":"a hummingbird drinking espresso","aspect_ratio":"1:1"}'
+runapi nano-banana text-to-image --input '{"model":"nano-banana","prompt":"a hummingbird drinking espresso","aspect_ratio":"1:1"}'
 
 # 3. Same call, but read the request from a file (recommended for any non-trivial payload).
 cat > request.json <<'JSON'
 {
+  "model": "nano-banana",
   "prompt": "a hummingbird drinking espresso",
-  "aspect_ratio": "1:1",
-  "negative_prompt": "blurry, low resolution"
+  "aspect_ratio": "1:1"
 }
 JSON
-runapi nano-banana generate --input-file request.json
+runapi nano-banana text-to-image --input-file request.json
 
 # 4. Fire-and-forget for long jobs, then poll separately.
-TASK_ID=$(runapi suno generate --async --input-file song.json | jq -r .id)
-runapi wait "$TASK_ID" --service suno --action generate
+TASK_ID=$(runapi suno text-to-music --async --input-file song.json | jq -r .id)
+runapi wait "$TASK_ID" --service suno --action text-to-music
 ```
 
 A wait timeout (exit code 5) does not mean the task failed: it keeps running
 server-side. The JSON error on stdout includes `details.task_id` and
 `details.retrieve_command` (for example
-`runapi get <task-id> --service suno --action generate`), so you can fetch the
+`runapi get <task-id> --service suno --action text-to-music`), so you can fetch the
 result later without resubmitting, even when stderr is hidden or `--quiet` is set.
+
+## Report a bug
+
+Submit a bug report with your saved RunAPI credentials or `RUNAPI_API_KEY`:
+
+```bash
+runapi report-bug --description 'The task result could not be retrieved.' \
+  --task-id task_123 --request-id request_123 --idempotency-key report-123
+runapi report-bug --input '{"description":"The result could not be retrieved.","context":{"os":"Linux"} }'
+runapi report-bug --input-file report.json
+cat report.json | runapi report-bug
+```
+
+JSON input accepts `description`, optional `task_id`, `request_id`, and `context`.
+Context is a flat object of string, number, or boolean values. The CLI adds its
+name and version. A successful response contains `bug_report.report_id` and
+`bug_report.reference`.
+
+The CLI generates an idempotency key when you omit `--idempotency-key`. If the
+result is unknown, the command exits with an error and includes the key in
+`error.details.idempotency_key`. Retry identical input with that key to retrieve
+the original receipt. Reusing a key with different input returns a conflict.
 
 ## Live pricing
 
@@ -147,7 +169,7 @@ See https://runapi.ai/docs/resources/files for the complete Files and Uploads li
 `runapi` writes JSON to stdout and progress lines to stderr, so it composes naturally with `jq` and any pipeline:
 
 ```bash
-runapi nano-banana generate --input-file request.json \
+runapi nano-banana text-to-image --input-file request.json \
   | jq -r '.images[].url' \
   | xargs -I{} curl -OL {}
 ```
