@@ -1552,9 +1552,16 @@ var generatedContract = map[string]generatedContractAction{
 		},
 	},
 	"midjourney/text-to-image": {
-		Models: []string{"midjourney-v8.1"},
+		Models: []string{"midjourney-v8.1", "midjourney-v8.2"},
 		FieldsByModel: map[string]map[string]generatedContractField{
 			"midjourney-v8.1": {
+				"callback_url":              generatedContractField{"type": "string"},
+				"enable_prompt_translation": generatedContractField{"default": false, "type": "boolean"},
+				"include_split_images":      generatedContractField{"default": false, "type": "boolean"},
+				"model":                     generatedContractField{"type": "string"},
+				"prompt":                    generatedContractField{"required": true, "type": "string"},
+			},
+			"midjourney-v8.2": {
 				"callback_url":              generatedContractField{"type": "string"},
 				"enable_prompt_translation": generatedContractField{"default": false, "type": "boolean"},
 				"include_split_images":      generatedContractField{"default": false, "type": "boolean"},

@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.20.0](https://github.com/runapi-ai/cli/releases/tag/v0.20.0) - 2026-12-22
+
+### Added
+- Use midjourney-v8.2 for standard fast image generation with optional prompt translation and split images.
+
+
 ## [v0.19.0](https://github.com/runapi-ai/cli/releases/tag/v0.19.0) - 2026-12-08
 
 ### Added

@@ -19,7 +19,7 @@ func TestAuthStatusFromConfig(t *testing.T) {
 		if r.URL.Path == "/api/v1/me" {
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(map[string]any{
-				"id": 42, "name": "Gary", "email": "gary@runapi.ai",
+				"id": 42, "name": "Test User", "email": "test@example.com",
 				"account": map[string]any{"id": 1, "name": "Personal"},
 			})
 			return
@@ -52,11 +52,11 @@ func TestAuthStatusFromConfig(t *testing.T) {
 		t.Fatalf("expected source 'config', got %v", result["source"])
 	}
 	user := result["user"].(map[string]any)
-	if user["email"] != "gary@runapi.ai" {
-		t.Fatalf("expected email 'gary@runapi.ai', got %v", user["email"])
+	if user["email"] != "test@example.com" {
+		t.Fatalf("expected email 'test@example.com', got %v", user["email"])
 	}
-	if user["name"] != "Gary" {
-		t.Fatalf("expected name 'Gary', got %v", user["name"])
+	if user["name"] != "Test User" {
+		t.Fatalf("expected name 'Test User', got %v", user["name"])
 	}
 	// Should not include account (user-scoped)
 	if _, ok := user["account"]; ok {
