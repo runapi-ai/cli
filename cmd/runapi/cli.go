@@ -44,7 +44,6 @@ import (
 	"github.com/runapi-ai/kie-sdk/go/kie"
 	"github.com/runapi-ai/kling-sdk/go/kling"
 	"github.com/runapi-ai/ltx-video-sdk/go/ltxvideo"
-	"github.com/runapi-ai/luma-sdk/go/luma"
 	"github.com/runapi-ai/midjourney-sdk/go/midjourney"
 	"github.com/runapi-ai/minimax-h3-sdk/go/minimaxh3"
 	"github.com/runapi-ai/muse-video-sdk/go/musevideo"
@@ -54,13 +53,11 @@ import (
 	"github.com/runapi-ai/openai-transcription-sdk/go/openaitranscription"
 	"github.com/runapi-ai/openai-tts-sdk/go/openaitts"
 	"github.com/runapi-ai/pixverse-sdk/go/pixverse"
-	"github.com/runapi-ai/producer-sdk/go/producer"
 	"github.com/runapi-ai/qwen-2-sdk/go/qwen2"
 	"github.com/runapi-ai/qwen-2.1-sdk/go/qwen21"
 	"github.com/runapi-ai/qwen-3-sdk/go/qwen3"
 	"github.com/runapi-ai/qwen-image-sdk/go/qwenimage"
 	"github.com/runapi-ai/recraft-sdk/go/recraft"
-	"github.com/runapi-ai/runway-aleph-sdk/go/runwayaleph"
 	"github.com/runapi-ai/runway-sdk/go/runway"
 	"github.com/runapi-ai/seedance-sdk/go/seedance"
 	"github.com/runapi-ai/seedream-sdk/go/seedream"
@@ -210,14 +207,12 @@ func (c *cli) command() *cobra.Command {
 	root.AddCommand(c.apiKeysCommand())
 	root.AddCommand(c.bugReportCommand())
 	root.AddCommand(c.serviceCommand("suno"))
-	root.AddCommand(c.serviceCommand("producer"))
 	root.AddCommand(c.serviceCommand("veo-3-1"))
 	root.AddCommand(c.serviceCommand("nano-banana"))
 	root.AddCommand(c.serviceCommand("imagen-4"))
 	root.AddCommand(c.serviceCommand("seedance"))
 	root.AddCommand(c.serviceCommand("seedream"))
 	root.AddCommand(c.serviceCommand("runway"))
-	root.AddCommand(c.serviceCommand("runway-aleph"))
 	root.AddCommand(c.serviceCommand("kling"))
 	root.AddCommand(c.serviceCommand("flux-kontext"))
 	root.AddCommand(c.serviceCommand("flux-2"))
@@ -239,7 +234,6 @@ func (c *cli) command() *cobra.Command {
 	root.AddCommand(c.serviceCommand("infinitetalk"))
 	root.AddCommand(c.serviceCommand("omnihuman"))
 	root.AddCommand(c.serviceCommand("wan"))
-	root.AddCommand(c.serviceCommand("luma"))
 	root.AddCommand(c.serviceCommand("midjourney"))
 	root.AddCommand(c.serviceCommand("hailuo"))
 	root.AddCommand(c.serviceCommand("muse-video"))
@@ -1732,7 +1726,7 @@ var allSpecs = []actionSpec{
 	newSunoGeneratePersonaSpec(), newSunoBoostStyleSpec(),
 	newSunoPersonasSpec(), newSunoVoicesSpec(), newSunoStyleExpansionsSpec(), newSunoTimestampedLyricsSpec(),
 	newSunoAudioExportsSpec(), newSunoMusicVisualizationsSpec(), newSunoMusicFromSampleSpec(),
-	newProducerTextToMusicSpec(),
+	newProducerHistoricalTaskSpec(),
 	newVeo31TextToVideoSpec(), newVeo31ExtendVideoSpec(), newVeo31UpscaleVideoSpec(),
 	newNanoBananaTextToImageSpec(), newNanoBananaEditImageSpec(), newImagen4TextToImageSpec(), newImagen4RemixImageSpec(),
 	newSeedanceTextToVideoSpec(),
@@ -1787,12 +1781,8 @@ func newSunoTextToMusicSpec() actionSpec {
 	}}
 }
 
-func newProducerTextToMusicSpec() actionSpec {
-	return actionSpec{service: "producer", action: "text-to-music", isAsync: true, inputFields: inputFieldsFor[producer.TextToMusicParams](), decode: decodeInto[producer.TextToMusicParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
-		return client.Producer.TextToMusic.Create(ctx, params.(producer.TextToMusicParams), opts...)
-	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
-		return client.Producer.TextToMusic.Run(ctx, params.(producer.TextToMusicParams), opts...)
-	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+func newProducerHistoricalTaskSpec() actionSpec {
+	return actionSpec{service: "producer", action: "text-to-music", isAsync: true, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
 		return client.Producer.TextToMusic.Get(ctx, id, opts...)
 	}}
 }
@@ -2133,11 +2123,7 @@ func newRunwayExtendVideoSpec() actionSpec {
 }
 
 func newRunwayAlephEditVideoSpec() actionSpec {
-	return actionSpec{service: "runway-aleph", action: "edit-video", isAsync: true, inputFields: inputFieldsFor[runwayaleph.EditVideoParams](), decode: decodeInto[runwayaleph.EditVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
-		return client.RunwayAleph.EditVideo.Create(ctx, params.(runwayaleph.EditVideoParams), opts...)
-	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
-		return client.RunwayAleph.EditVideo.Run(ctx, params.(runwayaleph.EditVideoParams), opts...)
-	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+	return actionSpec{service: "runway-aleph", action: "edit-video", isAsync: true, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
 		return client.RunwayAleph.EditVideo.Get(ctx, id, opts...)
 	}}
 }
@@ -2722,11 +2708,7 @@ func newWanEditVideoSpec() actionSpec {
 }
 
 func newLumaModifySpec() actionSpec {
-	return actionSpec{service: "luma", action: "modify-video", isAsync: true, inputFields: inputFieldsFor[luma.ModifyVideoParams](), decode: decodeInto[luma.ModifyVideoParams], create: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (*core.TaskCreateResponse, error) {
-		return client.Luma.ModifyVideo.Create(ctx, params.(luma.ModifyVideoParams), opts...)
-	}, run: func(ctx context.Context, client *runapi.Client, params any, opts []option.RequestOption) (any, error) {
-		return client.Luma.ModifyVideo.Run(ctx, params.(luma.ModifyVideoParams), opts...)
-	}, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
+	return actionSpec{service: "luma", action: "modify-video", isAsync: true, get: func(ctx context.Context, client *runapi.Client, id string, opts []option.RequestOption) (core.TaskResponse, error) {
 		return client.Luma.ModifyVideo.Get(ctx, id, opts...)
 	}}
 }

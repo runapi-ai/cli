@@ -700,26 +700,6 @@ func TestVeo31UpscaleVideoHelpIncludesTargetResolution(t *testing.T) {
 	}
 }
 
-func TestRunwayAlephHelpUsesCanonicalSourceVideoURL(t *testing.T) {
-	c := newCLI()
-	c.stdout = &bytes.Buffer{}
-	c.stderr = &bytes.Buffer{}
-
-	cmd := c.command()
-	cmd.SetArgs([]string{"runway-aleph", "edit-video", "--help"})
-	if err := cmd.Execute(); err != nil {
-		t.Fatal(err)
-	}
-
-	output := c.stdout.(*bytes.Buffer).String()
-	if !helpHasField(output, "source_video_url") {
-		t.Fatalf("expected Runway Aleph edit-video help to include source_video_url, got:\n%s", output)
-	}
-	if helpHasField(output, "video_url") {
-		t.Fatalf("expected Runway Aleph edit-video help not to include stale video_url, got:\n%s", output)
-	}
-}
-
 func TestRunwayTextToVideoHelpUsesCanonicalFirstFrameImageURL(t *testing.T) {
 	c := newCLI()
 	c.stdout = &bytes.Buffer{}
@@ -737,26 +717,6 @@ func TestRunwayTextToVideoHelpUsesCanonicalFirstFrameImageURL(t *testing.T) {
 	}
 	if helpHasField(output, "image_url") {
 		t.Fatalf("expected Runway text-to-video help not to include stale image_url, got:\n%s", output)
-	}
-}
-
-func TestLumaHelpUsesCanonicalSourceVideoURL(t *testing.T) {
-	c := newCLI()
-	c.stdout = &bytes.Buffer{}
-	c.stderr = &bytes.Buffer{}
-
-	cmd := c.command()
-	cmd.SetArgs([]string{"luma", "modify-video", "--help"})
-	if err := cmd.Execute(); err != nil {
-		t.Fatal(err)
-	}
-
-	output := c.stdout.(*bytes.Buffer).String()
-	if !helpHasField(output, "source_video_url") {
-		t.Fatalf("expected Luma modify-video help to include source_video_url, got:\n%s", output)
-	}
-	if helpHasField(output, "video_url") {
-		t.Fatalf("expected Luma modify-video help not to include stale video_url, got:\n%s", output)
 	}
 }
 

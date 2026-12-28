@@ -39,7 +39,7 @@ require (
 	github.com/runapi-ai/openai-transcription-sdk/go v0.3.0
 	github.com/runapi-ai/openai-tts-sdk/go v0.3.0
 	github.com/runapi-ai/pixverse-sdk/go v0.2.0
-	github.com/runapi-ai/producer-sdk/go v0.3.2
+	github.com/runapi-ai/producer-sdk/go v0.3.3
 	github.com/runapi-ai/qwen-2-sdk/go v0.4.0
 	github.com/runapi-ai/qwen-2.1-sdk/go v0.2.0
 	github.com/runapi-ai/qwen-3-sdk/go v0.3.0

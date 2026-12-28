@@ -79,8 +79,8 @@ github.com/runapi-ai/openai-tts-sdk/go v0.3.0 h1:tKIzVVXRisgfsJ/uINIlGyT4SINbpyU
 github.com/runapi-ai/openai-tts-sdk/go v0.3.0/go.mod h1:DNTPcaqUo5YtXkNbtTUDNdeTWLp1yRTky7lKrcDavrs=
 github.com/runapi-ai/pixverse-sdk/go v0.2.0 h1:tCXgF3TYypfoQwf8hhLsWIBmLKbibWMTlMixcJwdzv8=
 github.com/runapi-ai/pixverse-sdk/go v0.2.0/go.mod h1:nR6HW9lakNS1OYvVXK75SLOaqk2aV9Aj8w/mMmK7qrc=
-github.com/runapi-ai/producer-sdk/go v0.3.2 h1:145mZrS2h6TftC0apHUjUUGSVT9OFcau3V5m4STu3tw=
-github.com/runapi-ai/producer-sdk/go v0.3.2/go.mod h1:ihhvZg7MObG0F1/Y6a/CEr3xVcKjVE6HNE+fFqkh/r8=
+github.com/runapi-ai/producer-sdk/go v0.3.3 h1:3eRcacpxTxVhCXcH65VXzWdQEhHCyglmbwZGzzUUEqs=
+github.com/runapi-ai/producer-sdk/go v0.3.3/go.mod h1:ihhvZg7MObG0F1/Y6a/CEr3xVcKjVE6HNE+fFqkh/r8=
 github.com/runapi-ai/qwen-2-sdk/go v0.4.0 h1:u44W3L6yMTs4Ed03TpSF/9AiSDk/CDk7z87U0ztavf4=
 github.com/runapi-ai/qwen-2-sdk/go v0.4.0/go.mod h1:CEcJE+LAnyTAda0gEX3TjXmwFPK7PM3/yl+y3ULV6fY=
 github.com/runapi-ai/qwen-2.1-sdk/go v0.2.0 h1:oSgdZL0tFoaqszK1PD2YDXU110YJ1ZIQROiwobAeFiU=

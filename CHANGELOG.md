@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.20.1](https://github.com/runapi-ai/cli/releases/tag/v0.20.1) - 2026-12-28
+
+### Changed
+- Remove creation commands for retired Producer FUZZ, Luma, and Runway Aleph families while preserving historical task polling.
+
+
 ## [v0.20.0](https://github.com/runapi-ai/cli/releases/tag/v0.20.0) - 2026-12-22
 
 ### Added
