@@ -47,7 +47,7 @@ require (
 	github.com/runapi-ai/recraft-sdk/go v0.3.0
 	github.com/runapi-ai/runway-aleph-sdk/go v0.3.0
 	github.com/runapi-ai/runway-sdk/go v0.3.0
-	github.com/runapi-ai/seedance-sdk/go v0.6.0
+	github.com/runapi-ai/seedance-sdk/go v0.7.0
 	github.com/runapi-ai/seedream-sdk/go v0.7.0
 	github.com/runapi-ai/suno-sdk/go v0.7.0
 	github.com/runapi-ai/topaz-sdk/go v0.3.0

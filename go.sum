@@ -95,8 +95,8 @@ github.com/runapi-ai/runway-aleph-sdk/go v0.3.0 h1:e3P7IBe1jp9gRBCkYmjGQuz5eITle
 github.com/runapi-ai/runway-aleph-sdk/go v0.3.0/go.mod h1:MbI44isFLuK9jR7xZciNvuxt/4pqqMILbnuqSC1L12U=
 github.com/runapi-ai/runway-sdk/go v0.3.0 h1:AriSyn3uHyG2cVX2lkGyxdrurXenWVzPzJSATyLfSHU=
 github.com/runapi-ai/runway-sdk/go v0.3.0/go.mod h1:6aPoqM9PTV9YU8/iFpGmro79HKKdjJppZ9XAw9TwjJ0=
-github.com/runapi-ai/seedance-sdk/go v0.6.0 h1:ltY0UnCRTtZt/sQeauwZehN0LJ8np3z0kEpPZNKO4Iw=
-github.com/runapi-ai/seedance-sdk/go v0.6.0/go.mod h1:eHcL5jxEGpWCHV+Qsa7NGsl6jcGqrD1etk3kOsFBp3M=
+github.com/runapi-ai/seedance-sdk/go v0.7.0 h1:Bz9SZMoh+rgji9dnKFEPNMSWtr8riUmFposZu9qWMRw=
+github.com/runapi-ai/seedance-sdk/go v0.7.0/go.mod h1:eHcL5jxEGpWCHV+Qsa7NGsl6jcGqrD1etk3kOsFBp3M=
 github.com/runapi-ai/seedream-sdk/go v0.7.0 h1:sKugjfcVv0LzDEGpqiCjeetlF94PeWfyzBibzjTuxng=
 github.com/runapi-ai/seedream-sdk/go v0.7.0/go.mod h1:ePwZJrE3xOICbcZ/OUyt+n3dvG6KpnZJ9PUolM9iLMM=
 github.com/runapi-ai/suno-sdk/go v0.7.0 h1:T44EiT4sAYvTXob/1rw9B22flwDz4xDvi5quQafJD0A=
